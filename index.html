@@ -1,0 +1,370 @@
+<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+  <meta charset="UTF-8">
+  <title>Tissue ID Challenge</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      color: #1e293b;
+      overflow-y: scroll;
+    }
+
+    .wrapper {
+      padding: 1rem;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #0ea5e9;
+    }
+
+    #congratsMessage {
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #16a34a;
+      margin: 1rem 0;
+    }
+
+    .instructions {
+      max-width: 800px;
+      margin: 0 auto 2rem;
+      background: #e0f7fa;
+      padding: 1rem 1.5rem;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .terms {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin: 2rem auto 1rem;
+      max-width: 1000px;
+    }
+
+    .term {
+      background: #fef3c7;
+      border: 1px solid #facc15;
+      padding: 8px 12px;
+      border-radius: 5px;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .feedback {
+      text-align: center;
+      font-weight: bold;
+      font-size: 1rem;
+      color: #dc2626;
+      margin-bottom: 1rem;
+    }
+
+    .collage {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .image-block {
+      background: white;
+      padding: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .image-block img {
+      max-width: 100%;
+      max-height: 180px;
+      object-fit: contain;
+      display: block;
+      margin: auto;
+      cursor: zoom-in;
+    }
+
+    .drop-zone {
+      border: 2px dashed #94a3b8;
+      border-radius: 6px;
+      padding: 10px;
+      background-color: #f8fafc;
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      min-height: 50px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .drop-zone.correct {
+      background-color: #d1fae5;
+      border-color: #10b981;
+    }
+
+    .drop-zone.incorrect {
+      background-color: #fee2e2;
+      border-color: #ef4444;
+    }
+
+    button {
+      margin: 2rem auto;
+      display: block;
+      padding: 0.6rem 1.2rem;
+      font-size: 1rem;
+      background-color: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #2563eb;
+    }
+
+    @media (max-width: 600px) {
+      .collage {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      }
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .modal img {
+      max-width: 90%;
+      max-height: 90vh;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+    <h1>🧬 Tissue ID Challenge</h1>
+
+    <!-- ✅ New congratulatory message -->
+    <div id="congratsMessage"></div>
+
+    <div class="instructions">
+      <p>🚀 Ready to test your tissue smarts?</p>
+      <p>🖱️ Drag each tissue name into the box beneath the matching image.</p>
+      <p>💡 Not sure? Drop it anyway — we’ll give you hints!</p>
+      <p>🏆 Match them all to win the title of Tissue Master!</p>
+    </div>
+
+    <h2 style="text-align:center;">🔖 Tissue Names</h2>
+    <div class="terms" id="terms"></div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="collage" id="collage"></div>
+
+    <button onclick="resetGame()">🔄 Reset</button>
+  </div>
+
+  <div class="modal" id="imageModal">
+    <img src="" alt="Full Image" id="modalImg">
+  </div>
+
+  <script>
+    const tissues = [
+      {
+        name: "Pseudostratified Columnar Epithelium",
+        img: "https://i.imgur.com/iuEZu4p.png",
+        hint: "Ciliated and layered-looking. Found in the respiratory tract."
+      },
+      {
+        name: "Simple Columnar Epithelium",
+        img: "https://i.imgur.com/mdxgECZ.png",
+        hint: "Tall single layer of cells. Think digestion and absorption!"
+      },
+      {
+        name: "Simple Cuboidal Epithelium",
+        img: "https://i.imgur.com/lkZGpQ5.png",
+        hint: "Cube-shaped and single-layered. Common in glands and kidneys."
+      },
+      {
+        name: "Simple Squamous Epithelium",
+        img: "https://i.imgur.com/ErYJeau.png",
+        hint: "Thin and flat. Perfect for fast gas exchange."
+      },
+      {
+        name: "Stratified Squamous Epithelia",
+        img: "https://i.imgur.com/u4pdaiV.png",
+        hint: "Multi-layered and tough. Think skin or inside your mouth."
+      },
+      {
+        name: "Adipose Tissue",
+        img: "https://i.imgur.com/sWDsNH2.png",
+        hint: "Fat-storing cells. They look like empty bubbles."
+      },
+      {
+        name: "Blood",
+        img: "https://i.imgur.com/QUtQYJz.png",
+        hint: "Liquid tissue with red and white cells floating in plasma."
+      },
+      {
+        name: "Bone Tissue",
+        img: "https://i.imgur.com/nTCONEd.png",
+        hint: "Look for rings—this tissue is strong and mineral-rich."
+      },
+      {
+        name: "Cartilage",
+        img: "https://i.imgur.com/I3V4sr8.png",
+        hint: "Smooth and flexible. Found in ears and joints."
+      },
+      {
+        name: "Dense Irregular Connective Tissue",
+        img: "https://i.imgur.com/Osjfibg.png",
+        hint: "Messy fiber directions. Great for skin strength."
+      },
+      {
+        name: "Dense Regular Connective Tissue",
+        img: "https://i.imgur.com/597wBXX.png",
+        hint: "Fibers all lined up. Think tendons and ligaments."
+      },
+      {
+        name: "Loose Connective Tissue",
+        img: "https://i.imgur.com/nSwcnWP.png",
+        hint: "Loose with lots of space. It pads and supports organs."
+      },
+      {
+        name: "Cardiac Muscle",
+        img: "https://i.imgur.com/1z5rNYf.png",
+        hint: "Striated, branched, and only in the heart."
+      },
+      {
+        name: "Skeletal Muscle",
+        img: "https://i.imgur.com/DvGKR2v.png",
+        hint: "Long, striated cells. Moves your bones!"
+      },
+      {
+        name: "Smooth Muscle",
+        img: "https://i.imgur.com/wDmN6XV.png",
+        hint: "Involuntary and smooth. Found in your gut and blood vessels."
+      }
+    ];
+
+    const collage = document.getElementById('collage');
+    const terms = document.getElementById('terms');
+    const feedback = document.getElementById('feedback');
+    const modal = document.getElementById('imageModal');
+    const modalImg = document.getElementById('modalImg');
+    const congratsMessage = document.getElementById('congratsMessage');
+
+    function shuffleArray(arr) {
+      return arr.map(a => [Math.random(), a]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
+    }
+
+    function checkIfComplete() {
+      const allZones = document.querySelectorAll('.drop-zone');
+      const allCorrect = [...allZones].every(zone => zone.classList.contains('correct'));
+      if (allCorrect) {
+        congratsMessage.textContent = "🎉 Congratulations! You matched all the tissues correctly!";
+      }
+    }
+
+    function createGame() {
+      collage.innerHTML = '';
+      terms.innerHTML = '';
+      feedback.textContent = '';
+      congratsMessage.textContent = '';
+
+      const shuffledTissues = shuffleArray(tissues);
+
+      shuffledTissues.forEach(tissue => {
+        const block = document.createElement('div');
+        block.className = 'image-block';
+        block.innerHTML = `
+          <img src="${tissue.img}" alt="${tissue.name}" data-full="${tissue.img}" />
+          <div class="drop-zone" data-expected="${tissue.name}" data-hint="${tissue.hint}">Drop tissue name here</div>
+        `;
+        collage.appendChild(block);
+      });
+
+      shuffleArray(tissues).forEach(tissue => {
+        const term = document.createElement('div');
+        term.className = 'term';
+        term.textContent = tissue.name;
+        term.draggable = true;
+        term.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('text/plain', tissue.name);
+        });
+        terms.appendChild(term);
+      });
+
+      document.querySelectorAll('.drop-zone').forEach(zone => {
+        zone.addEventListener('dragover', e => e.preventDefault());
+        zone.addEventListener('drop', e => {
+          e.preventDefault();
+          const dropped = e.dataTransfer.getData('text/plain');
+          const expected = zone.getAttribute('data-expected');
+          const hint = zone.getAttribute('data-hint');
+
+          if (dropped === expected) {
+            zone.textContent = `✅ ${dropped}`;
+            zone.classList.remove('incorrect');
+            zone.classList.add('correct');
+            feedback.textContent = '';
+            checkIfComplete();
+          } else {
+            zone.textContent = `💡 Hint: ${hint}`;
+            zone.classList.add('incorrect');
+            zone.classList.remove('correct');
+            feedback.textContent = `❌ Try again: ${hint}`;
+          }
+        });
+      });
+
+      document.querySelectorAll('.image-block img').forEach(img => {
+        img.addEventListener('click', () => {
+          modalImg.src = img.getAttribute('data-full');
+          modal.classList.add('show');
+        });
+      });
+    }
+
+    function resetGame() {
+      createGame();
+    }
+
+    document.addEventListener('dragover', function (e) {
+      const margin = 100;
+      const speed = 20;
+      const y = e.clientY;
+      if (y < margin) {
+        window.scrollBy(0, -speed);
+      } else if (window.innerHeight - y < margin) {
+        window.scrollBy(0, speed);
+      }
+    });
+
+    modal.addEventListener('click', () => {
+      modal.classList.remove('show');
+      modalImg.src = '';
+    });
+
+    createGame();
+  </script>
+
+
+</body></html>
